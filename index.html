@@ -8,15 +8,15 @@
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
         body {
-            font-family: 'Times New Roman', Times, serif; /* Font changed */
-            background-color: #f9fafb; /* Light gray background */
-            color: #1f2937; /* Darker text */
+            font-family: 'Times New Roman', Times, serif;
+            background-color: #f9fafb;
+            color: #1f2937;
         }
         .tooltip {
             position: absolute;
             text-align: left;
             padding: 10px 14px;
-            font-size: 0.875rem;
+            font-size: 0.9rem;
             background: #ffffff;
             border: 1px solid #e5e7eb;
             border-radius: 8px;
@@ -38,7 +38,6 @@
             font-weight: normal;
             color: #4b5563;
         }
-        /* Styling the range slider */
         input[type="range"] {
             -webkit-appearance: none;
             appearance: none;
@@ -53,7 +52,7 @@
             appearance: none;
             width: 20px;
             height: 20px;
-            background: #047857; /* Emerald-700 */
+            background: #065f46; /* Emerald-800 */
             cursor: pointer;
             border-radius: 50%;
             border: 3px solid #ffffff;
@@ -62,15 +61,11 @@
         input[type="range"]::-moz-range-thumb {
             width: 20px;
             height: 20px;
-            background: #047857;
+            background: #065f46;
             cursor: pointer;
             border-radius: 50%;
             border: 3px solid #ffffff;
             box-shadow: 0 0 0 1px rgba(0,0,0,0.1);
-        }
-        /* D3 Elements Styling */
-        .tick line {
-            stroke: #e5e7eb;
         }
         .tick text {
             fill: #6b7280;
@@ -79,52 +74,32 @@
         .domain {
             stroke: #d1d5db;
         }
-        .line-fsi {
-            fill: none;
-            stroke: #047857; /* Emerald-700 */
-            stroke-width: 2.5px;
-        }
-        .line-qsi {
-            fill: none;
-            stroke: #525252; /* Neutral Gray */
-            stroke-width: 2.5px;
-        }
-        .focus-line {
-            stroke: #9ca3af;
-            stroke-width: 1px;
-            stroke-dasharray: 2,2;
-        }
-        .focus-circle {
-            fill: #ffffff;
-            stroke-width: 2px;
-        }
+        .line-fsi { fill: none; stroke: #047857; stroke-width: 2.5px; }
+        .line-qsi { fill: none; stroke: #525252; stroke-width: 2.5px; }
+        .case-line { stroke: #2563eb; stroke-width: 1.5px; stroke-dasharray: 6, 4; }
+        .focus-circle { stroke-width: 2px; fill: #ffffff; }
     </style>
 </head>
 <body class="p-4 md:p-8 flex items-center justify-center min-h-screen">
     <div class="w-full max-w-5xl bg-white p-6 sm:p-8 rounded-xl shadow-md border border-gray-200">
         <!-- Header -->
-        <div class="mb-4 text-center">
-            <h1 class="text-xl md:text-2xl font-bold text-gray-800">Mekanisme <i>Trade-Off</i> pada Fenomena <i>Soil Plug</i></h1>
-            <p class="mt-2 text-base md:text-lg text-gray-600 text-justify max-w-3xl mx-auto">
-                Visualisasi ini menunjukkan hubungan antara panjang sumbatan tanah (<i>Li</i>) dengan tahanan gesek internal satuan (<i>fsi</i>) yang berbanding terbalik, dan kapasitas dukung gesek internal (<i>Qsi</i>) yang berbanding lurus.
-            </p>
+        <div class="mb-8 text-center">
+            <h1 class="text-xl md:text-2xl font-bold text-gray-800">Analisis Pengaruh Panjang Sumbatan (<i>Li</i>) Terhadap Unit Tahanan Gesek Internal (<i>fsi</i>) dan Kapasitas Dukung Gesek Internal (<i>Qsi</i>) pada Penetrasi dengan Kedalaman 10 Meter</h1>
         </div>
         
         <!-- Slider Controls -->
         <div class="my-6 md:my-8 px-2 max-w-md mx-auto">
-            <label for="dimension-slider" class="block mb-2 text-center slider-label">Diameter Tiang Pancang: <span id="slider-value" class="font-bold text-emerald-700 text-lg">0.3 m</span></label>
-            <input type="range" id="dimension-slider" min="0" max="4" value="0" step="1">
+            <label for="diameter-slider" class="block mb-2 text-center slider-label">Diameter Tiang Pancang: <span id="slider-value" class="font-bold text-emerald-800 text-lg">0.3 m</span></label>
+            <input type="range" id="diameter-slider" min="0" max="4" value="0" step="1">
         </div>
 
         <!-- Chart Container -->
         <div id="chart-container" class="relative"></div>
         
         <!-- Legend and Source -->
-        <div class="mt-4 flex justify-between items-center text-xs text-gray-500">
-             <div id="legend" class="flex items-center space-x-4">
-                <!-- Legend will be inserted here by D3 -->
-             </div>
-             <span>Sumber: Tabel IV.11, Analisis <i>Soil Plug</i></span>
+        <div class="mt-6 flex justify-between items-center text-xs text-gray-500">
+             <div id="legend" class="flex items-center space-x-4"></div>
+             <span>Sumber: Diolah dari Data Studi Kasus Jembatan Wai Kaka</span>
         </div>
 
         <!-- Tooltip -->
@@ -132,209 +107,162 @@
     </div>
 
 <script>
-    // Data from Tabel IV.11 with added extrapolation for Li = 0
-    const data = [
-        // Extrapolated Data
-        { "Dimension (m)": 0.30, "Li (m)": 0, "Lis (m)": 0, "fsi (kN/m2)": 694.08, "Qsi (kN)": 0 },
-        { "Dimension (m)": 0.40, "Li (m)": 0, "Lis (m)": 0, "fsi (kN/m2)": 599.46, "Qsi (kN)": 0 },
-        { "Dimension (m)": 0.60, "Li (m)": 0, "Lis (m)": 0, "fsi (kN/m2)": 492.60, "Qsi (kN)": 0 },
-        { "Dimension (m)": 0.80, "Li (m)": 0, "Lis (m)": 0, "fsi (kN/m2)": 427.63, "Qsi (kN)": 0 },
-        { "Dimension (m)": 1.00, "Li (m)": 0, "Lis (m)": 0, "fsi (kN/m2)": 382.68, "Qsi (kN)": 0 },
-        // Original Data
-        { "Dimension (m)": 0.30, "Li (m)": 2, "Lis (m)": 0.864, "fsi (kN/m2)": 489.46, "Qsi (kN)": 371.92 },
-        { "Dimension (m)": 0.30, "Li (m)": 4, "Lis (m)": 1.728, "fsi (kN/m2)": 284.84, "Qsi (kN)": 432.88 },
-        { "Dimension (m)": 0.30, "Li (m)": 6, "Lis (m)": 2.591, "fsi (kN/m2)": 222.29, "Qsi (kN)": 506.73 },
-        { "Dimension (m)": 0.30, "Li (m)": 8, "Lis (m)": 3.455, "fsi (kN/m2)": 188.91, "Qsi (kN)": 574.20 },
-        { "Dimension (m)": 0.30, "Li (m)": 10, "Lis (m)": 4.319, "fsi (kN/m2)": 167.34, "Qsi (kN)": 635.77 },
-        { "Dimension (m)": 0.40, "Li (m)": 2, "Lis (m)": 0.864, "fsi (kN/m2)": 422.73, "Qsi (kN)": 435.91 },
-        { "Dimension (m)": 0.40, "Li (m)": 4, "Lis (m)": 1.728, "fsi (kN/m2)": 246.00, "Qsi (kN)": 507.35 },
-        { "Dimension (m)": 0.40, "Li (m)": 6, "Lis (m)": 2.591, "fsi (kN/m2)": 191.98, "Qsi (kN)": 593.90 },
-        { "Dimension (m)": 0.40, "Li (m)": 8, "Lis (m)": 3.455, "fsi (kN/m2)": 163.15, "Qsi (kN)": 672.98 },
-        { "Dimension (m)": 0.40, "Li (m)": 10, "Lis (m)": 4.319, "fsi (kN/m2)": 144.52, "Qsi (kN)": 745.14 },
-        { "Dimension (m)": 0.60, "Li (m)": 2, "Lis (m)": 0.864, "fsi (kN/m2)": 347.38, "Qsi (kN)": 539.13 },
-        { "Dimension (m)": 0.60, "Li (m)": 4, "Lis (m)": 1.727, "fsi (kN/m2)": 202.16, "Qsi (kN)": 627.49 },
-        { "Dimension (m)": 0.60, "Li (m)": 6, "Lis (m)": 2.591, "fsi (kN/m2)": 157.76, "Qsi (kN)": 734.54 },
-        { "Dimension (m)": 0.60, "Li (m)": 8, "Lis (m)": 3.455, "fsi (kN/m2)": 134.07, "Qsi (kN)": 832.34 },
-        { "Dimension (m)": 0.60, "Li (m)": 10, "Lis (m)": 4.318, "fsi (kN/m2)": 118.76, "Qsi (kN)": 921.59 },
-        { "Dimension (m)": 0.80, "Li (m)": 2, "Lis (m)": 0.864, "fsi (kN/m2)": 301.56, "Qsi (kN)": 628.31 },
-        { "Dimension (m)": 0.80, "Li (m)": 4, "Lis (m)": 1.727, "fsi (kN/m2)": 175.49, "Qsi (kN)": 731.29 },
-        { "Dimension (m)": 0.80, "Li (m)": 6, "Lis (m)": 2.591, "fsi (kN/m2)": 136.95, "Qsi (kN)": 856.04 },
-        { "Dimension (m)": 0.80, "Li (m)": 8, "Lis (m)": 3.454, "fsi (kN/m2)": 116.39, "Qsi (kN)": 970.02 },
-        { "Dimension (m)": 0.80, "Li (m)": 10, "Lis (m)": 4.318, "fsi (kN/m2)": 103.10, "Qsi (kN)": 1074.03 },
-        { "Dimension (m)": 1.0, "Li (m)": 2, "Lis (m)": 0.863, "fsi (kN/m2)": 269.86, "Qsi (kN)": 708.57 },
-        { "Dimension (m)": 1.0, "Li (m)": 4, "Lis (m)": 1.727, "fsi (kN/m2)": 157.04, "Qsi (kN)": 824.71 },
-        { "Dimension (m)": 1.0, "Li (m)": 6, "Lis (m)": 2.590, "fsi (kN/m2)": 122.55, "Qsi (kN)": 965.40 },
-        { "Dimension (m)": 1.0, "Li (m)": 8, "Lis (m)": 3.454, "fsi (kN/m2)": 104.15, "Qsi (kN)": 1093.94 },
-        { "Dimension (m)": 1.0, "Li (m)": 10, "Lis (m)": 4.317, "fsi (kN/m2)": 92.26, "Qsi (kN)": 1211.24 }
-    ];
+    const soilAt10m = { depth: 10, n_spt: 60, eff_stress: 129.93 };
+    const diameters = [0.3, 0.4, 0.6, 0.8, 1.0];
+    const liValues = Array.from({length: 9}, (_, i) => i + 2); // 2 to 10
 
-    const dimensions = [0.3, 0.4, 0.6, 0.8, 1.0];
-    const colors = { fsi: '#047857', qsi: '#525252' };
+    function calculateForLi(Li, Di_m) {
+        const Dp = 10;
+        const soil = soilAt10m;
+        const Di_mm = Di_m * 1000;
+        
+        const boundedPLR = Li / Dp;
+        const IFR = Math.max(0, 110.3 * boundedPLR - 11.5);
+        const SPI = -0.03 * (Di_mm - 12*2) + 43.2;
+        const Lis = (SPI * Li) / 100;
+        const K0 = 1 - Math.sin(Math.PI / 180 * (Math.sqrt(20 * soil.n_spt) + 20));
+        const tan_delta = 0.88;
+        
+        let fsi = 33.4 * Math.pow(IFR * Di_m, -0.48) * (K0 * soil.eff_stress * tan_delta);
+        fsi = isNaN(fsi) || !isFinite(fsi) ? 0 : fsi;
 
-    // Indonesian locale for number formatting
-    const idLocale = d3.formatLocale({
-      decimal: ",",
-      thousands: ".",
-      grouping: [3],
-      currency: ["", ""]
+        const Asi = Math.PI * Di_m * Lis;
+        const Qsi = fsi * Asi;
+        return { Li, Lis, fsi, Qsi };
+    }
+
+    let chartData = [];
+    diameters.forEach(d => {
+        let diameterSeries = [];
+        liValues.forEach(li => {
+            const values = calculateForLi(li, d);
+            if (values) diameterSeries.push(values);
+        });
+        chartData.push({ diameter: d, series: diameterSeries });
     });
+
+    const idLocale = d3.formatLocale({ decimal: ",", thousands: ".", grouping: [3] });
     const formatTooltip = idLocale.format(",.2f");
     const formatY = idLocale.format(",.0f");
     const formatX = idLocale.format(",.1f");
 
-
-    // Chart dimensions
-    const margin = { top: 50, right: 90, bottom: 60, left: 80 }; // Adjusted margins
+    const margin = { top: 20, right: 80, bottom: 50, left: 80 };
     const container = document.getElementById('chart-container');
-    const width = container.clientWidth - margin.left - margin.right;
-    const height = 450 - margin.top - margin.bottom;
+    let width = container.clientWidth - margin.left - margin.right;
+    let height = 450 - margin.top - margin.bottom;
 
-    const svg = d3.select("#chart-container")
-        .append("svg")
+    const svg = d3.select("#chart-container").append("svg")
         .attr("width", width + margin.left + margin.right)
         .attr("height", height + margin.top + margin.bottom)
-        .append("g")
-        .attr("transform", `translate(${margin.left},${margin.top})`);
+        .append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-    // Scales
-    const x = d3.scaleLinear().domain([0, 10]).range([0, width]);
-    const x_lis = d3.scaleLinear().range([0, width]);
-    const y_fsi = d3.scaleLinear().domain([0, d3.max(data, d => d['fsi (kN/m2)']) * 1.05]).range([height, 0]);
-    const y_qsi = d3.scaleLinear().domain([0, d3.max(data, d => d['Qsi (kN)']) * 1.05]).range([height, 0]);
+    const x = d3.scaleLinear().domain([2, 10]).range([0, width]);
+    const y_fsi = d3.scaleLinear().domain([0, d3.max(chartData.flatMap(d => d.series), s => s.fsi) * 1.05]).range([height, 0]);
+    const y_qsi = d3.scaleLinear().domain([0, d3.max(chartData.flatMap(d => d.series), s => s.Qsi) * 1.05]).range([height, 0]);
 
-    // Axes
-    const xAxis = d3.axisBottom(x).ticks(6).tickSizeOuter(0).tickFormat(d => formatX(d));
-    const xAxisTop = d3.axisTop(x_lis).ticks(5).tickSizeOuter(0).tickFormat(d => formatX(d));
-    const yAxisLeft = d3.axisLeft(y_fsi).tickSize(-width).tickPadding(10).tickFormat(d => formatY(d));
-    const yAxisRight = d3.axisRight(y_qsi).tickSize(0).tickPadding(10).tickFormat(d => formatY(d));
-
-    svg.append("g").attr("transform", `translate(0,${height})`).call(xAxis).select(".domain").remove();
-    const xAxisTopG = svg.append("g").call(xAxisTop).select(".domain").remove();
-    const yAxisLeftG = svg.append("g").call(yAxisLeft).select(".domain").remove();
+    svg.append("g").attr("transform", `translate(0,${height})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat(d => formatX(d) + " m")).select(".domain").remove();
+    const yAxisLeftG = svg.append("g").call(d3.axisLeft(y_fsi).tickSize(-width).tickPadding(10).tickFormat(d => formatY(d)));
+    yAxisLeftG.select(".domain").remove();
     yAxisLeftG.selectAll(".tick line").attr("stroke-dasharray", "2,2").attr("stroke", "#e5e7eb");
+    svg.append("g").attr("transform", `translate(${width},0)`).call(d3.axisRight(y_qsi).tickSize(0).tickPadding(10).tickFormat(d => formatY(d))).select(".domain").attr("stroke", "#d1d5db");
 
-    const yAxisRightG = svg.append("g").attr("transform", `translate(${width},0)`).call(yAxisRight);
-    yAxisRightG.select(".domain").attr("stroke", "#d1d5db");
-
-    // Axis Labels
-    const xAxisTopLabel = svg.append("text").attr("class", "axis-label").attr("text-anchor", "middle").attr("x", width / 2).attr("y", -margin.top + 25);
-    xAxisTopLabel.append("tspan").text("Panjang Sumbatan Termobilisasi, ");
-    xAxisTopLabel.append("tspan").style("font-style", "italic").text("Lis");
-    xAxisTopLabel.append("tspan").text(" (m)");
-
-    const xAxisBottomLabel = svg.append("text").attr("class", "axis-label").attr("text-anchor", "middle").attr("x", width / 2).attr("y", height + margin.bottom - 15);
+    const xAxisBottomLabel = svg.append("text").attr("class", "axis-label").attr("text-anchor", "middle").attr("x", width / 2).attr("y", height + margin.bottom - 10);
     xAxisBottomLabel.append("tspan").text("Panjang Sumbatan Tanah, ");
     xAxisBottomLabel.append("tspan").style("font-style", "italic").text("Li");
     xAxisBottomLabel.append("tspan").text(" (m)");
-    
-    // Y-Axis Left Label
-    const yAxisLeftLabel = svg.append("text")
-      .attr("class", "axis-label")
-      .attr("transform", "rotate(-90)")
-      .attr("y", 0 - margin.left + 25) 
-      .attr("x", 0 - (height / 2))
-      .attr("text-anchor", "middle");
+
+    const yAxisLeftLabel = svg.append("text").attr("class", "axis-label").attr("transform", "rotate(-90)").attr("y", 0 - margin.left + 25).attr("x", 0 - (height / 2)).attr("text-anchor", "middle");
     yAxisLeftLabel.append("tspan").text("Unit Tahanan Gesek Internal, ");
     yAxisLeftLabel.append("tspan").style("font-style", "italic").text("fsi");
     yAxisLeftLabel.append("tspan").text(" (kN/m²)");
 
-
-    // Y-Axis Right Label
-    const yAxisRightLabel = svg.append("text")
-      .attr("class", "axis-label")
-      .attr("transform", "rotate(-90)")
-      .attr("y", width + margin.right - 20) // Adjusted for more space
-      .attr("x", 0 - (height / 2))
-      .attr("text-anchor", "middle");
+    const yAxisRightLabel = svg.append("text").attr("class", "axis-label").attr("transform", "rotate(-90)").attr("y", width + margin.right - 25).attr("x", 0 - (height / 2)).attr("text-anchor", "middle");
     yAxisRightLabel.append("tspan").text("Kapasitas Dukung Gesek Internal, ");
     yAxisRightLabel.append("tspan").style("font-style", "italic").text("Qsi");
     yAxisRightLabel.append("tspan").text(" (kN)");
 
-
-    // Line generators
-    const line_fsi = d3.line().x(d => x(d['Li (m)'])).y(d => y_fsi(d['fsi (kN/m2)']));
-    const line_qsi = d3.line().x(d => x(d['Li (m)'])).y(d => y_qsi(d['Qsi (kN)']));
+    const line_fsi = d3.line().x(d => x(d.Li)).y(d => y_fsi(d.fsi));
+    const line_qsi = d3.line().x(d => x(d.Li)).y(d => y_qsi(d.Qsi));
 
     const path_fsi = svg.append("path").attr("class", "line-fsi");
     const path_qsi = svg.append("path").attr("class", "line-qsi");
+    const case_line = svg.append("line").attr("class", "case-line");
 
-    // Legend
-    const legendData = [
-        { label: "fsi (kN/m²)", color: colors.fsi },
-        { label: "Qsi (kN)", color: colors.qsi }
-    ];
     const legend = d3.select("#legend");
+    legend.html('');
+    const legendData = [
+        { label: "<i>fsi</i>", color: "#047857" }, { label: "<i>Qsi</i>", color: "#525252" }, { label: "Studi Kasus (<i>Li</i>=2m)", color: "#2563eb" }
+    ];
     legendData.forEach(item => {
         const legendItem = legend.append("div").attr("class", "flex items-center");
         legendItem.append("div").style("background-color", item.color).attr("class", "w-3 h-3 rounded-sm mr-2");
-        const span = legendItem.append("span");
-        if (item.label.includes("fsi")) {
-            span.html("<i>fsi</i> (kN/m²)");
-        } else {
-            span.html("<i>Qsi</i> (kN)");
-        }
+        legendItem.append("span").html(item.label);
     });
 
-    // Tooltip
     const tooltip = d3.select("#tooltip");
-    const focus = svg.append("g").style("display", "none");
-    focus.append("line").attr("class", "focus-line").attr("y1", 0).attr("y2", height);
-    const focusCircleFsi = focus.append("circle").attr("r", 5).attr("class", "focus-circle").style("stroke", colors.fsi);
-    const focusCircleQsi = focus.append("circle").attr("r", 5).attr("class", "focus-circle").style("stroke", colors.qsi);
+    const focusLayer = svg.append("g").style("display", "none");
+    const focusCircleFsi = focusLayer.append("circle").attr("r", 5).attr("class", "focus-circle").style("stroke", "#047857");
+    const focusCircleQsi = focusLayer.append("circle").attr("r", 5).attr("class", "focus-circle").style("stroke", "#525252");
 
+    function update(diameter) {
+        const currentData = chartData.find(d => d.diameter === diameter).series;
+        
+        path_fsi.datum(currentData).transition().duration(500).attr("d", line_fsi);
+        path_qsi.datum(currentData).transition().duration(500).attr("d", line_qsi);
+        
+        case_line
+            .attr("x1", x(2))
+            .attr("y1", 0)
+            .attr("x2", x(2))
+            .attr("y2", height);
+        
+        d3.select("#slider-value").text(`${formatX(diameter)} m`);
+    }
+    
     svg.append("rect")
         .attr("width", width)
         .attr("height", height)
         .style("fill", "none")
         .style("pointer-events", "all")
-        .on("mouseover", () => { focus.style("display", null); tooltip.style("opacity", 1); })
-        .on("mouseout", () => { focus.style("display", "none"); tooltip.style("opacity", 0); })
-        .on("mousemove", mousemove);
+        .on("mouseover", () => focusLayer.style("display", null))
+        .on("mousemove", mousemove)
+        .on("mouseout", () => {
+            tooltip.style("opacity", 0);
+            focusLayer.style("display", "none");
+        });
 
-    const bisect = d3.bisector(d => d['Li (m)']).left;
-
+    const bisect = d3.bisector(d => d.Li).left;
     function mousemove(event) {
-        const currentDim = dimensions[d3.select("#dimension-slider").node().value];
-        const filteredData = data.filter(d => d['Dimension (m)'] === currentDim);
+        const currentDiameter = diameters[d3.select("#diameter-slider").node().value];
+        const currentData = chartData.find(d => d.diameter === currentDiameter).series;
         
-        const x0 = x.invert(d3.pointer(event)[0]);
-        const i = bisect(filteredData, x0, 1);
-        const d0 = filteredData[i - 1];
-        const d1 = filteredData[i];
+        const pointerX = d3.pointer(event)[0];
+        const Li0 = x.invert(pointerX);
+        const i = bisect(currentData, Li0, 1);
+        const d0 = currentData[i - 1]; const d1 = currentData[i];
         if (!d0 || !d1) return;
-        const d = (x0 - d0['Li (m)']) > (d1['Li (m)'] - x0) ? d1 : d0;
-
-        focus.select(".focus-line").attr("transform", `translate(${x(d['Li (m)'])},0)`);
-        focusCircleFsi.attr("transform", `translate(${x(d['Li (m)'])},${y_fsi(d['fsi (kN/m2)'])})`);
-        focusCircleQsi.attr("transform", `translate(${x(d['Li (m)'])},${y_qsi(d['Qsi (kN)'])})`);
-
-        tooltip.html(
-            `<div class="text-center mb-1"><strong><i>Li</i>: ${formatTooltip(d['Li (m)'])} m</strong></div>` +
-            `<div class="text-center text-xs text-gray-500 mb-2"><i>Lis</i>: ${formatTooltip(d['Lis (m)'])} m</div>` +
-            `<div style="color:${colors.fsi};"><strong><i>fsi</i>:</strong> ${formatTooltip(d['fsi (kN/m2)'])} kN/m²</div>` +
-            `<div style="color:${colors.qsi};"><strong><i>Qsi</i>:</strong> ${formatTooltip(d['Qsi (kN)'])} kN</div>`
-        )
-        .style("left", (event.pageX + 20) + "px")
-        .style("top", (event.pageY) + "px");
-    }
-
-    function update(dimValue) {
-        const filteredData = data.filter(d => d['Dimension (m)'] === dimValue);
         
-        x_lis.domain(d3.extent(filteredData, d => d['Lis (m)']));
-        xAxisTopG.transition().duration(750).call(xAxisTop).select(".domain").remove();
+        const d = (Li0 - d0.Li) > (d1.Li - Li0) ? d1 : d0;
 
-        path_fsi.datum(filteredData).transition().duration(750).attr("d", line_fsi);
-        path_qsi.datum(filteredData).transition().duration(750).attr("d", line_qsi);
+        focusCircleFsi.attr("transform", `translate(${x(d.Li)},${y_fsi(d.fsi)})`);
+        focusCircleQsi.attr("transform", `translate(${x(d.Li)},${y_qsi(d.Qsi)})`);
 
-        d3.select("#slider-value").text(`${formatX(dimValue)} m`);
+        tooltip.style("opacity", 1)
+            .html(
+                `<div class="text-center mb-1"><strong><i>Li</i>: ${formatX(d.Li)} m</strong></div>` +
+                `<div class="text-center text-xs text-gray-500 mb-2"><i>Lis</i>: ${formatTooltip(d.Lis)} m</div>` +
+                `<div style="color:#047857;"><strong><i>fsi</i>:</strong> ${formatTooltip(d.fsi)} kN/m²</div>` +
+                `<div style="color:#525252;"><strong><i>Qsi</i>:</strong> ${formatTooltip(d.Qsi)} kN</div>`
+            )
+            .style("left", (event.pageX + 20) + "px")
+            .style("top", (event.pageY) + "px");
     }
 
-    d3.select("#dimension-slider").on("input", function() {
-        update(dimensions[this.value]);
+    d3.select("#diameter-slider").on("input", function() {
+        update(diameters[this.value]);
     });
 
-    update(dimensions[0]);
+    update(diameters[0]);
 
 </script>
 </body>
